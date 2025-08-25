@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mahrukh_AI_Symptoms_Checker</title>
+  <meta name="description" content="Docs-style demo: AI Health Assistant reading diseases from CSV" />
+  <style>
+    :root{
+      --bg: #f5f7fb;
+      --primary-1: #e54666;
+      --primary-2: #06b6d4;
+      --muted: #6b7280;
+      --card: #ffffffa1;
+      --radius: 14px;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --chip: #f4eeff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #fbfdff 0%, var(--bg) 60%);
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.4;
+    }
+    .wrap{max-width:1100px;margin:28px auto;padding:20px;}
+
+    header {display:flex;align-items:center;justify-content:space-between;padding:18px 8px;border-radius:12px;}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo {
+      width:52px;height:52px;border-radius:12px;
+      background:linear-gradient(135deg,var(--primary-1),var(--primary-2));
+      color:white;font-weight:700;display:flex;align-items:center;justify-content:center;
+      box-shadow: 0 6px 18px rgba(79,70,229,0.18), inset 0 -6px 18px rgba(6,182,212,0.06);
+      font-family: Inter, sans-serif;
+    }
+    .brand h1{margin:0;font-size:18px}
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+    nav{display:flex;gap:12px;align-items:center}
+    .btn-outline{padding:10px 14px;border-radius:10px;border:1px solid rgba(15,23,42,0.06);background:white;cursor:pointer;font-weight:600}
+    .cta{background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:white;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700;box-shadow:0 8px 30px rgba(6,182,212,0.08)}
+
+    .hero{margin-top:18px;display:grid;grid-template-columns:1fr 420px;gap:28px;align-items:start}
+    .hero-card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));
+      border-radius:var(--radius);padding:28px;box-shadow: 0 10px 40px rgba(15,23,42,0.06);
+      border:1px solid rgba(15,23,42,0.03);
+    }
+    .kicker{display:inline-block;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:white;font-weight:700;font-size:12px}
+    h2{margin:12px 0 8px;font-size:28px}
+    .lead{color:var(--muted);margin-bottom:16px}
+    .stats{display:flex;gap:12px;margin-top:14px}
+    .stat{background:linear-gradient(180deg,#fff,#fbfbff);padding:12px;border-radius:12px;flex:1;text-align:center;border:1px solid rgba(15,23,42,0.03)}
+    .stat .num{font-weight:800;font-size:20px}
+    .stat .lbl{font-size:12px;color:var(--muted)}
+
+    .check-card{padding:18px;border-radius:14px;background:linear-gradient(180deg,#0f172a0a,transparent);border:1px solid rgba(15,23,42,0.03)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    textarea,input,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(15,23,42,0.06);font-size:14px;outline:none;background:white;resize:vertical}
+    .row{display:flex;gap:10px}
+    .row .col{flex:1}
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px}
+    .btn{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn-primary{background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:white;box-shadow:0 10px 30px rgba(79,70,229,0.12)}
+    .btn-ghost{background:transparent;border:1px solid rgba(15,23,42,0.06)}
+    .hint{font-size:12px;color:var(--muted)}
+
+    .result-box{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid rgba(6,182,212,0.08)}
+    .confidence{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .cards{display:flex;flex-direction:column;gap:10px}
+    .card{
+      padding:12px;border-radius:12px;background:white;border:1px solid rgba(15,23,42,0.06);
+      box-shadow: 0 6px 18px rgba(15,23,42,0.04);
+    }
+    .card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .badge{font-size:11px;padding:4px 8px;border-radius:999px;background:var(--chip);border:1px solid rgba(79,70,229,0.15)}
+    .badge.emergency{background:#fee2e2;border-color:#fecaca;color:#47991b}
+    .badge.urgent{background:#ffedd5;border-color:#fed7aa;color:#199a12}
+    .badge.routine{background:#dcfce7;border-color:#bbf7d0;color:#4a5f06}
+    .scorebar{height:8px;border-radius:999px;background:#eef2ff;overflow:hidden;margin-top:8px}
+    .scorebar > div{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--primary-1),var(--primary-2))}
+    .why{color:var(--muted);font-size:12px;margin-top:6px}
+    .steps{margin-top:8px;color:#485533;font-size:14px}
+    .steps ol{margin:6px 0 0 18px}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+    .chip{font-size:11px;padding:3px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0}
+
+    footer{margin-top:28px;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.6),transparent);display:flex;justify-content:space-between;align-items:center}
+    .trust{font-size:13px;color:var(--muted)}
+
+    @media (max-width:1000px){
+      .hero{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="logo">MAH</div>
+        <div>
+          <h1>MAHRUKH_AI_Symptom_Checker</h1
+          <p>Personal AI Doctor & Symptom Checker</p>
+        </div>
+      </div>
+      <nav>
+        <button class="btn-outline">For Patients</button>
+        <button class="btn-outline">For Doctors</button>
+        <button class="cta" onclick="alert('Demo: Chat with AI DoctoR (not active)')">Chat with AI Doctor</button>
+      </nav>
+    </header>
+
+    <!-- Hero + Symptom Checker -->
+    <section class="hero">
+      <div class="hero-card">
+        <span class="kicker">Your All-in-One Health Platform</span>
+        <h2> Mahrukh_AI — Trusted Medical Tools
+ — for patients, doctors & labs</h2>
+        <p class="lead">Input your symptoms to identify likely conditions from a comprehensive disease database.". <strong>Symptom checker powered by a large medical dataset.“Empowering patients, doctors, and labs with accurate, AI-powered symptom checking from a comprehensive medical knowledge base.”</strong></p>
+
+        <div class="stats" aria-hidden>
+          <div class="stat"><div class="num">🕒</div><div class="lbl">Instant Results</div></div>
+          <div class="stat"><div class="num">📊</div><div class="lbl">Comprehensive Database</div></div>
+          <div class="stat"><div class="num"></div>💡<div class="lbl">Easy to Use</div></div>
+        </div>
+      </div>
+
+      <!-- Symptom checker -->
+      <aside class="check-card">
+        <h3 style="margin:0 0 10px">MAHRUKH
+          _AI Symptom Checker with Smart Medical Tools for Everyone </h3>
+        <p class="hint">Write symptoms e.g. <em>fever, cough, chest pain</em>. “Just enter your symptoms, and discover possible conditions instantly — backed by a trusted medical dataset for patients, doctors & labs.” This matches against CSV fields (name, synonyms, symptoms,possible cause,suggested care, tags).</p>
+
+        <label for="desc">Describe symptoms / query</label>
+        <textarea id="desc" rows="5" placeholder="e.g. fever, sore throat, cough for 3 days"></textarea>
+
+        <div class="row" style="margin-top:10px">
+          <div class="col">
+
+            <label for="age">Age</label>
+            <input id="age" type="number" min="0" placeholder="e.g. 34">
+          </div>
+          <div style="width:140px">
+            <label for="sex">Sex</label>
+            <select id="sex">
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div style="width:150px">
+            <label for="severity">Severity</label>
+            <select id="severity">
+              <option value="mild">Mild</option>
+              <option value="moderate">Moderate</option>
+              <option value="severe">Severe</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-primary" id="checkBtn">Check My Symptoms</button>
+          <button class="btn btn-ghost" id="resetBtn">Reset</button>
+        </div>
+
+        <div id="loader" class="hint" style="display:none;margin-top:8px">Loading CSV…</div>
+
+        <div id="resultArea" class="result-box" style="display:none">
+          <div class="confidence" id="confidenceText">Confidence: —</div>
+          <div class="cards" id="cards"></div>
+          <div class="steps" id="nextSteps"></div>
+        </div>
+
+        <div style="margin-top:10px;font-size:12px;color:var(--muted)">We care about your safety. This demo is for guidance only and should not replace advice from your healthcare professional.</div>
+      </aside>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <div class="trust">  Your information stays safe — guided by global privacy standards (SOC2 • HIPAA • GDPR). Demo version only.</div>
+      <div style="font-size:13px;color:var(--muted)">© <span id="year"></span>  Mahrukh_AI_Symptom_Checker — Your health matters. This demo is for guidance only, not a doctor’s advice</div>
+    </footer>
+  </div>
+
+<script>
+    const yearSpan = document.getElementById('year');
+    yearSpan.textContent = new Date().getFullYear();
+
+    // CSV file ka path
+    const CSV_PATH = "diseases_dataset_demo_1000.csv";
+
+    const descEl = document.getElementById('desc');
+    const ageEl = document.getElementById('age');
+    const sexEl = document.getElementById('sex');
+    const severityEl = document.getElementById('severity');
+    const checkBtn = document.getElementById('checkBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultArea = document.getElementById('resultArea');
+    const confidenceText = document.getElementById('confidenceText');
+    const cards = document.getElementById('cards');
+    const nextStepsDiv = document.getElementById('nextSteps');
+    const loader = document.getElementById('loader');
+
+    let DISEASES = []; 
+    let INDEX_READY = false;
+
+    function parseCSV(text) {
+      const rows = [];
+      let i = 0, cur = '', inQuotes = false, row = [];
+      const pushCell = () => { row.push(cur); cur = ''; };
+      const pushRow = () => { rows.push(row); row = []; };
+
+      while (i < text.length) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i+1] === '"') { cur += '"'; i++; }
+            else { inQuotes = false; }
+          } else cur += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') pushCell();
+          else if (ch === '\r') { }
+          else if (ch === '\n') { pushCell(); pushRow(); }
+          else cur += ch;
+        }
+        i++;
+      }
+      if (cur.length || row.length) { pushCell(); pushRow(); }
+
+      const headers = rows.shift().map(h => h.trim());
+      return rows
+        .filter(r => r.some(c => String(c).trim() !== ''))
+        .map(r => {
+          const o = {};
+          headers.forEach((h, idx) => { o[h] = (r[idx] ?? '').trim(); });
+          return o;
+        });
+    }
+
+    function normalize(s){ return (s || '').toLowerCase(); }
+    function tokenize(s){ return normalize(s).match(/[a-z0-9]+/g) || []; }
+
+    function buildIndex(data){
+      for (const d of data){
+        d._name = normalize(d.name || d.disease || '');
+        d._syn = normalize(d.synonyms || '');
+        d._sym = normalize(d.common_symptoms || d.symptoms || '');
+        d._tags = normalize(d.tags || '');
+        d._cat = normalize(d.category || '');
+        d._text = [
+          d._name, d._syn, d._sym, d._tags, d._cat,
+          normalize(d.overview || d.description || d.note || d.possible_causes || d.suggested_care || '')
+        ].join(' ');
+      }
+      INDEX_READY = true;
+    }
+
+    function scoreRow(d, tokens){
+      let score = 0;
+      for (const t of tokens){
+        if (!t) continue;
+        if (d._sym.includes(t)) score += 5;
+        if (d._syn.includes(t)) score += 4;
+        if (d._name.includes(t)) score += 3;
+        if (d._cat.includes(t)) score += 2;
+        if (d._tags.includes(t)) score += 1;
+        if (d._text.includes(t)) score += 1;
+      }
+const causes = d["possible_causes"] || d.possible_causes || d.causes || d.etiology || '—';
+const care = d["suggested_care"] || d.suggested_care || d.treatments || d.care || d.management || '—';
+
+      const u = (d.urgency || '').toLowerCase();
+      if (u.includes('emergency')) score *= 1.15;
+      else if (u.includes('urgent')) score *= 1.08;
+      return score;
+    }
+
+    function findMatches(query, topN=1000){
+      const tokens = tokenize(query);
+      const scored = [];
+      for (const d of DISEASES){
+        const s = scoreRow(d, tokens);
+        if (s > 0) scored.push({ d, s, tokens });
+      }
+      scored.sort((a,b) => b.s - a.s);
+      return scored.slice(0, topN);
+    }
+
+    function computeConfidence(bestScore, tokensLen, severity){
+      let base = Math.min(0.95, 0.3 + (bestScore / Math.max(8, tokensLen * 8)));
+      if (severity === 'severe') base += 0.1;
+      return Math.max(0.2, Math.min(0.95, base));
+    }
+
+    function urgencyBadge(u){
+      const x = (u || '').toLowerCase();
+      if (x.includes('emergency')) return '<span class="badge emergency">Emergency</span>';
+      if (x.includes('urgent')) return '<span class="badge urgent">Urgent</span>';
+      return '<span class="badge routine">Routine</span>';
+    }
+
+    function renderCards(matches, confidence){
+      resultArea.style.display = 'block';
+      confidenceText.textContent = 'Confidence: ' + Math.round(confidence * 100) + '%';
+      cards.innerHTML = '';
+
+      matches.forEach(({d, s, tokens}) => {
+        const matchedTokens = tokens.filter(t =>
+          d._name.includes(t) || d._syn.includes(t) || d._sym.includes(t) || d._tags.includes(t)
+        );
+
+        const pct = Math.max(6, Math.min(100, Math.round((s / (tokens.length*10 || 10))*100)));
+
+        const cat = d.category ? `<span class="badge">${d.category}</span>` : '';
+        const urg = urgencyBadge(d.urgency);
+        const tags = (d.tags || '').split(/[;,|]/).map(t => t.trim()).filter(Boolean).slice(0,6);
+        const chips = tags.map(t => `<span class="chip">${t}</span>`).join('');
+
+        const why = matchedTokens.length
+          ? `Matched: ${matchedTokens.map(t => `"${t}"`).join(', ')}`
+          : 'Matched on related text';
+
+        const overview = d.overview || d.description || d.note || 'high fever';
+
+        const causes = d.possible_causes || d.causes || d.etiology || '—';
+        const care = d.suggested_care || d.treatments || d.care || d.management || '—';
+
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="card-head">
+            <div style="font-weight:800;font-size:16px">${d.name || d.disease || 'Unknown'}</div>
+            ${cat} ${urg}
+          </div>
+          <div class="why">${why}</div>
+          <div class="scorebar" title="match score"><div style="width:${pct}%"></div></div>
+          <div style="margin-top:8px">${overview}</div>
+          <div class="chips">${chips}</div>
+          <div class="steps">
+            <strong>Possible causes:</strong>
+            <div style="color:#475569">${causes}</div>
+            <strong style="display:block;margin-top:6px">Suggested care:</strong>
+            <div style="color:#475569">${care}</div>
+          </div>
+        `;
+        cards.appendChild(el);
+      });
+    }
+
+    function nextSteps(severity, matches){
+      const steps = [];
+      const anyEmergency = matches.some(m => (m.d.urgency||'').toLowerCase().includes('emergency'));
+      if (severity === 'severe' || anyEmergency) {
+        steps.push('If severe symptoms or red flags are present, seek emergency care immediately.');
+      }
+      steps.push('Monitor symptoms for 24–72 hours and track any worsening.');
+      steps.push('If symptoms persist or worsen, consult a clinician or telehealth.');
+      steps.push('Use supportive care (rest, fluids, OTC meds if appropriate).');
+      nextStepsDiv.innerHTML = '<strong>Recommended next steps:</strong><ol>'+ steps.map(s => `<li>${s}</li>`).join('') +'</ol>';
+    }
+
+    async function loadCSV(){
+      try{
+        loader.style.display = 'block';
+        const res = await fetch(CSV_PATH, { cache: 'no-store' });
+        if (!res.ok) throw new Error('CSV not found. Path sahi karein.');
+        const text = await res.text();
+        const rows = parseCSV(text);
+        DISEASES = rows;
+        buildIndex(DISEASES);
+      } catch(err){
+        alert('CSV load error: ' + err.message + '\nNote: Live Server se run karein (file:// par fetch block hota hai).');
+      } finally {
+        loader.style.display = 'none';
+      }
+    }
+
+    function onCheck(){
+      const q = (descEl.value || '').trim();
+      const severity = severityEl.value;
+      if (!q) { alert('Please describe your symptoms or query.'); descEl.focus(); return; }
+      if (!INDEX_READY) { alert('CSV not loaded yet.'); return; }
+
+      const matches = findMatches(q, 10);
+      if (matches.length === 0){
+        resultArea.style.display = 'block';
+        confidenceText.textContent = 'Confidence: 20%';
+        cards.innerHTML = '<div class="card">No close matches found. Try different keywords (e.g., synonyms or specific symptoms).</div>';
+        nextSteps('mild', []);
+        return;
+      }
+
+      const best = matches[0].s;
+      const tokensLen = tokenize(q).length;
+      const conf = computeConfidence(best, tokensLen, severity);
+
+      renderCards(matches, conf);
+      nextSteps(severity, matches);
+
+      resultArea.animate([{ transform:'translateY(6px)', opacity:0 }, { transform:'translateY(0)', opacity:1 }], { duration: 380, easing:'ease-out' });
+    }
+
+    checkBtn.addEventListener('click', onCheck);
+    resetBtn.addEventListener('click', () => {
+      descEl.value = ''; ageEl.value = ''; sexEl.value = 'female'; severityEl.value = 'mild';
+      resultArea.style.display = 'none'; cards.innerHTML = ''; nextStepsDiv.innerHTML = '';
+    });
+    descEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') onCheck();
+    });
+
+    window.addEventListener('DOMContentLoaded', loadCSV);
+</script>
+
+
+  <!-- --- JavaScript: simple heuristic engine --- -->
+  <script>
+    // Helper: compute confidence (simple heuristic)
+    function computeConfidence(matchesCount, severity) {
+      let base = 0.4 + (matchesCount * 0.18);
+      if (severity === 'severe') base += 0.15;
+      return Math.min(0.95, base);
+    }
+
+    // Heuristic diagnosis rules (simple, demo-only)
+    const RULES = [
+      { re: /fever|temperature|febrile/, name: 'Viral infection (e.g., flu, common cold)', note: 'Fever with respiratory symptoms commonly indicates a viral infection.' },
+      { re: /cough/, name: 'Upper respiratory infection / bronchitis', note: 'Persistent cough may indicate URTI or bronchitis.' },
+      { re: /sore throat|throat pain|pharyngitis/, name: 'Sore throat / Pharyngitis', note: 'Often viral; see clinician if severe or lasting.' },
+      { re: /headache|migraine/, name: 'Tension headache / Migraine', note: 'Monitor severity, seek evaluation if neurological signs appear.' },
+      { re: /shortness of breath|breathless|sob/, name: 'Respiratory distress — urgent', note: 'Shortness of breath can be serious; seek urgent care.' },
+      { re: /chest pain|angina|pressure in chest/, name: 'Cardiac or chest condition — urgent', note: 'Chest pain may be serious; contact emergency services if severe.' },
+      { re: /nausea|vomit|vomiting/, name: 'Gastrointestinal issue', note: 'Drink fluids; seek care if persistent.' },
+      { re: /diarrhea/, name: 'Acute diarrhea', note: 'Stay hydrated; seek care if dehydrated.' },
+      { re: /abdominal pain|stomach ache/, name: 'Abdominal Pain (General)', note: 'Can be due to gastritis, ulcer, or infection.' },
+        { re: /abdominal pain|stomach ache/, name: 'Abdominal Pain (General)', note: 'Can be due to gastritis, ulcer, or infection.' },
+  { re: /acne|pimples|spots/, name: 'Acne Vulgaris', note: 'Common skin condition; usually benign but treatable.' },
+  { re: /allergy|sneezing|hives/, name: 'Allergic Rhinitis / Allergy', note: 'Triggered by allergens; antihistamines may help.' },
+  { re: /anemia|fatigue|pale/, name: 'Anemia', note: 'Low hemoglobin; may need iron or medical workup.' },
+  { re: /anxiety|panic|nervous/, name: 'Anxiety Disorder', note: 'Excessive worry or panic; counseling or medication may help.' },
+  { re: /appendicitis|right lower pain/, name: 'Appendicitis — urgent', note: 'Severe RLQ pain; requires surgical evaluation.' },
+  { re: /arthritis|joint pain|swelling/, name: 'Arthritis', note: 'Joint inflammation; may be osteoarthritis or autoimmune.' },
+  { re: /asthma|wheezing|breath/, name: 'Asthma', note: 'Airway narrowing; inhalers may be required.' },
+  { re: /back pain|lumbar pain/, name: 'Back Pain (Lumbago)', note: 'Often musculoskeletal; rule out kidney or disc disease.' },
+  { re: /bladder pain|urine burning|dysuria/, name: 'Bladder Infection (UTI)', note: 'Common in females; antibiotics often needed.' },
+  { re: /bleeding|hemorrhage/, name: 'Bleeding Disorder', note: 'Could be clotting issue; urgent if uncontrolled.' },
+  { re: /blood pressure high|hypertension/, name: 'Hypertension', note: 'High blood pressure; lifestyle changes and meds help.' },
+  { re: /breast lump|breast mass/, name: 'Breast Lump (possible cancer)', note: 'Needs urgent evaluation for malignancy.' },
+  { re: /bronchitis|cough phlegm/, name: 'Bronchitis', note: 'Inflammation of airways; often viral.' },
+  { re: /burn|scald/, name: 'Burn Injury', note: 'Cool under water; seek emergency care if severe.' },
+  { re: /cancer|tumor/, name: 'Cancer (General)', note: 'Abnormal growth; needs oncology evaluation.' },
+  { re: /cataract|blurry vision/, name: 'Cataract', note: 'Clouding of lens; common in elderly.' },
+  { re: /chest pain|angina/, name: 'Chest Pain — urgent', note: 'Could indicate heart attack; emergency care needed.' },
+  { re: /chickenpox|rash vesicles/, name: 'Chickenpox (Varicella)', note: 'Viral infection; itchy rash, fever.' },
+  { re: /cholera|watery diarrhea/, name: 'Cholera', note: 'Severe dehydration risk; urgent care needed.' },
+  { re: /cold|runny nose|sneeze/, name: 'Common Cold', note: 'Usually viral; self-limited.' },
+  { re: /constipation|hard stool/, name: 'Constipation', note: 'Common digestive issue; increase fiber/water.' },
+  { re: /covid|corona|loss of smell/, name: 'COVID-19', note: 'Coronavirus infection; isolate and test.' },
+  { re: /cyst|lump|nodule/, name: 'Cyst (Benign)', note: 'Fluid-filled sac; often harmless.' },
+  { re: /dandruff|flaky scalp/, name: 'Dandruff (Seborrheic Dermatitis)', note: 'Scalp condition; antifungal shampoo helps.' },
+  { re: /dehydration|dry mouth|thirst/, name: 'Dehydration', note: 'Loss of fluids; drink ORS or IV fluids if severe.' },
+  { re: /depression|sadness|low mood/, name: 'Depression', note: 'Mental health disorder; therapy or meds may help.' },
+  { re: /diabetes|high sugar|glucose/, name: 'Diabetes Mellitus', note: 'High blood sugar; lifestyle + meds.' },
+  { re: /diarrhea|loose stool/, name: 'Diarrhea (Acute)', note: 'Stay hydrated; see doctor if persistent.' },
+  { re: /diphtheria|throat membrane/, name: 'Diphtheria', note: 'Serious bacterial throat infection.' },
+  { re: /dizziness|vertigo/, name: 'Dizziness / Vertigo', note: 'May be inner ear or neurological cause.' },
+  { re: /ear pain|earache|otitis/, name: 'Ear Infection (Otitis)', note: 'Common in children; treat if bacterial.' },
+  { re: /eczema|skin rash|itch/, name: 'Eczema', note: 'Chronic itchy rash; treat with moisturizers.' },
+  { re: /edema|swelling ankles/, name: 'Edema', note: 'Fluid retention; can be due to heart, kidney, liver.' },
+  { re: /epilepsy|seizure|fits/, name: 'Epilepsy', note: 'Neurological; needs medication for seizure control.' },
+  { re: /fever|temperature|febrile/, name: 'Fever (General)', note: 'May indicate viral or bacterial infection.' },
+  { re: /flu|influenza/, name: 'Flu (Influenza)', note: 'Fever, cough, body aches; viral infection.' },
+  { re: /fracture|broken bone/, name: 'Fracture', note: 'Broken bone; requires urgent medical attention.' },
+  { re: /gallstones|gall bladder pain/, name: 'Gallstones', note: 'RUQ pain after meals; may need surgery.' },
+  { re: /gastritis|acid reflux|heartburn/, name: 'Gastritis / Acid Reflux', note: 'Stomach irritation; PPIs may help.' },
+  { re: /goiter|neck swelling/, name: 'Goiter', note: 'Enlarged thyroid; thyroid disorder suspected.' },
+  { re: /gout|big toe pain/, name: 'Gout', note: 'Joint uric acid crystal arthritis.' },
+  { re: /hair loss|balding|alopecia/, name: 'Hair Loss (Alopecia)', note: 'Could be genetic or nutritional.' },
+  { re: /headache|migraine/, name: 'Headache / Migraine', note: 'Tension or vascular; evaluate if severe.' },
+  { re: /hepatitis|jaundice/, name: 'Hepatitis (Liver)', note: 'Liver inflammation; viral or toxic causes.' },
+  { re: /herpes|blisters|sores/, name: 'Herpes Simplex', note: 'Painful vesicles; recurrent viral infection.' },
+  { re: /hiv|aids/, name: 'HIV/AIDS', note: 'Immune deficiency; needs lifelong care.' },
+  { re: /hyperthyroid|thyroid high/, name: 'Hyperthyroidism', note: 'Overactive thyroid gland.' },
+  { re: /hypothyroid|thyroid low/, name: 'Hypothyroidism', note: 'Underactive thyroid gland.' },
+  { re: /insomnia|sleepless/, name: 'Insomnia', note: 'Difficulty sleeping; lifestyle or meds may help.' },
+  { re: /jaundice|yellow eyes/, name: 'Jaundice', note: 'Liver/bile disorder; check bilirubin.' },
+  { re: /kidney pain|flank pain/, name: 'Kidney Stone', note: 'Severe flank pain; needs imaging.' },
+  { re: /leprosy|skin patches/, name: 'Leprosy (Hansen’s Disease)', note: 'Chronic infection; requires multidrug therapy.' },
+  { re: /leukemia|blood cancer/, name: 'Leukemia', note: 'Cancer of blood cells.' },
+  { re: /malaria|mosquito|chills/, name: 'Malaria', note: 'Mosquito-borne; urgent care needed.' },
+  { re: /measles|rash fever/, name: 'Measles', note: 'Highly contagious viral infection.' },
+  { re: /meningitis|neck stiff/, name: 'Meningitis — urgent', note: 'Inflammation of brain covering; emergency.' },
+  { re: /mumps|salivary swelling/, name: 'Mumps', note: 'Viral parotid gland swelling.' },
+  { re: /obesity|overweight/, name: 'Obesity', note: 'Excess weight; lifestyle modification needed.' },
+  { re: /osteoporosis|bone weak/, name: 'Osteoporosis', note: 'Weak bones; common in elderly females.' },
+  { re: /parkinson|tremor|rigidity/, name: 'Parkinson’s Disease', note: 'Neurodegenerative; tremor, stiffness.' },
+  { re: /pneumonia|chest infection/, name: 'Pneumonia', note: 'Bacterial/viral lung infection.' },
+  { re: /psoriasis|skin scaly/, name: 'Psoriasis', note: 'Chronic skin disease; autoimmune basis.' },
+  { re: /rabies|dog bite/, name: 'Rabies — emergency', note: 'Fatal viral infection; post-exposure vaccine required.' },
+  { re: /scarlet fever|rash throat/, name: 'Scarlet Fever', note: 'Strep infection with rash.' },
+  { re: /schizophrenia|hallucination/, name: 'Schizophrenia', note: 'Mental disorder; needs psychiatric care.' },
+  { re: /sinus|nasal congestion/, name: 'Sinusitis', note: 'Nasal blockage and headache.' },
+  { re: /skin cancer|melanoma/, name: 'Skin Cancer', note: 'Abnormal skin growth; biopsy needed.' },
+  { re: /stroke|paralysis|weakness/, name: 'Stroke — emergency', note: 'Sudden neuro deficit; immediate care required.' },
+  { re: /tetanus|lockjaw/, name: 'Tetanus — emergency', note: 'Toxin-mediated; needs antitoxin.' },
+  { re: /thyroid lump|nodule/, name: 'Thyroid Nodule', note: 'Needs evaluation for cancer.' },
+  { re: /tonsillitis|sore throat/, name: 'Tonsillitis', note: 'Throat inflammation; viral or bacterial.' },
+  { re: /toothache|dental pain/, name: 'Toothache (Dental Caries)', note: 'Needs dental care.' },
+  { re: /tuberculosis|tb|chronic cough/, name: 'Tuberculosis (TB)', note: 'Chronic cough, weight loss; requires long treatment.' },
+  { re: /typhoid|salmonella/, name: 'Typhoid Fever', note: 'Bacterial; prolonged fever, requires antibiotics.' },
+  { re: /ulcer|peptic pain/, name: 'Peptic Ulcer Disease', note: 'Stomach/duodenal ulceration.' },
+  { re: /urinary pain|dysuria/, name: 'Urinary Tract Infection (UTI)', note: 'Painful urination; antibiotics needed.' },
+  { re: /varicose|leg veins/, name: 'Varicose Veins', note: 'Swollen veins in legs.' },
+  { re: /vitamin d deficiency|weak bones/, name: 'Vitamin D Deficiency', note: 'Causes rickets/osteomalacia.' },
+  { re: /whooping cough|pertussis/, name: 'Whooping Cough (Pertussis)', note: 'Severe cough in children.' },
+  { re: /yellow fever/, name: 'Yellow Fever', note: 'Mosquito-borne viral illness.' },
+  { re: /zika|mosquito fever/, name: 'Zika Virus Infection', note: 'Mosquito-borne; risk in pregnancy.' }
+];
+
+    // DOM elements
+    const descEl = document.getElementById('desc');
+    const ageEl = document.getElementById('age');
+    const sexEl = document.getElementById('sex');
+    const severityEl = document.getElementById('severity');
+    const checkBtn = document.getElementById('checkBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultArea = document.getElementById('resultArea');
+    const confidenceText = document.getElementById('confidenceText');
+    const diagnosisList = document.getElementById('diagnosisList');
+    const nextStepsDiv = document.getElementById('nextSteps');
+    const yearSpan = document.getElementById('year');
+
+    yearSpan.textContent = new Date().getFullYear();
+
+    function showResult(matches, confidence, nextSteps) {
+      resultArea.style.display = 'block';
+      confidenceText.textContent = 'Confidence: ' + Math.round(confidence*100) + '%';
+      // diagnoses
+      diagnosisList.innerHTML = '';
+      matches.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'diag-item';
+        item.innerHTML = '<div style="font-weight:700">' + m.name + '</div><div style="font-size:13px;color:'+ getComputedStyle(document.body).getPropertyValue('--muted') +';margin-top:6px">' + m.note + '</div>';
+        diagnosisList.appendChild(item);
+      });
+      // next steps
+      nextStepsDiv.innerHTML = '<strong>Recommended next steps:</strong><ol style="margin:6px 0 0 18px;color:var(--muted)"></ol>';
+      const ol = nextStepsDiv.querySelector('ol');
+      nextSteps.forEach(s => {
+        const li = document.createElement('li'); li.textContent = s; ol.appendChild(li);
+      });
+    }
+
+    function checkSymptoms() {
+      const text = (descEl.value || '').trim();
+      const severity = severityEl.value;
+      if (!text) {
+        alert('Please describe your symptoms.');
+        descEl.focus();
+        return;
+      }
+
+      // Lowercase for matching
+      const txt = text.toLowerCase();
+      const matches = [];
+
+      for (const rule of RULES) {
+        if (rule.re.test(txt)) matches.push(rule);
+      }
+
+      // If nothing matched, create a generic suggestion
+      if (matches.length === 0) {
+        matches.push({ name: 'Non-specific symptoms', note: 'Symptoms are non-specific. Consider medical evaluation for precise diagnosis.' });
+      }
+
+      const confidence = computeConfidence(matches.length, severity);
+
+      // Next steps generation (basic)
+      const steps = [];
+      if (severity === 'severe') steps.push('Seek immediate medical attention or emergency care.');
+      steps.push('Monitor symptoms for 24–72 hours.');
+      steps.push('If symptoms worsen (e.g., shortness of breath, chest pain, high fever), see a doctor urgently.');
+      steps.push('Consider teleconsultation or in-person visit for persistent symptoms.');
+
+      // Display result
+      showResult(matches, confidence, steps);
+
+      // Small UX: highlight the result area
+      resultArea.animate([{ transform: 'translateY(6px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+    }
+
+    checkBtn.addEventListener('click', checkSymptoms);
+    resetBtn.addEventListener('click', () => {
+      descEl.value = ''; ageEl.value = ''; sexEl.value = 'female'; severityEl.value = 'mild';
+      resultArea.style.display = 'none';
+    });
+
+    // Keyboard shortcut: Ctrl+Enter to check
+    descEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') checkSymptoms();
+    });
+  </script>
+</body>
+</html>
